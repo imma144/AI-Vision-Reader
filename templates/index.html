@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImmaPureCCTVNet</title>
+    <style>
+        body { background: #0f172a; color: white; font-family: 'Segoe UI', sans-serif; padding: 20px; text-align: center; }
+        .container { max-width: 600px; margin: 0 auto; }
+        h1 { color: #60a5fa; }
+        form { margin: 20px 0; }
+        input[type=file] { margin: 10px 0; }
+        button { background: #3b82f6; border: none; color: white; padding: 10px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #2563eb; }
+        #result { margin-top: 20px; background: #1e293b; padding: 20px; border-radius: 12px; display: none; }
+        img { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ImmaPureCCTVNet</h1>
+        <form id="uploadForm" enctype="multipart/form-data">
+            <input type="file" id="imageInput" name="image" accept="image/*" required>
+            <button type="submit">تحليل الصورة</button>
+        </form>
+        <img id="preview" alt="Preview" style="display:none;">
+        <div id="result">
+            <p><strong>الفئة:</strong> <span id="resClass"></span></p>
+            <p><strong>الثقة:</strong> <span id="resConf"></span></p>
+            <p><strong>خريطة التفسير:</strong></p>
+            <img id="resInterpret" alt="Interpretability">
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const uploadForm = document.getElementById('uploadForm');
+        const result = document.getElementById('result');
+        const resClass = document.getElementById('resClass');
+        const resConf = document.getElementById('resConf');
+        const resInterpret = document.getElementById('resInterpret');
+
+        imageInput.onchange = (evt) => {
+            const [file] = imageInput.files;
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = 'block';
+                result.style.display = 'none';
+            }
+        };
+
+        uploadForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(uploadForm);
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    resClass.textContent = data.class;
+                    resConf.textContent = data.confidence;
+                    resInterpret.src = data.interpretability_path;
+                    result.style.display = 'block';
+                }
+            } catch (error) {
+                alert("حدث خطأ: " + error);
+            }
+        };
+    </script>
+</body>
+</html>
