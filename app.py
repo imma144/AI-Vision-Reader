@@ -76,5 +76,5 @@ def predict():
         return jsonify({"error": f"Error processing image: {str(e)}"}), 500
 
 if __name__ == "__main__":
-    print("Starting server...")
-    app.run(debug=False, port=5000)
+    print("✅ Server is starting at http://127.0.0.1:5000")
+    app.run(debug=False, port=5000, use_reloader=False)
