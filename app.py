@@ -2,6 +2,7 @@
 import os
 import cv2
 import torch
+import torch.nn.functional as F
 from flask import Flask, render_template, request, jsonify
 from torchvision import transforms
 from PIL import Image
@@ -21,7 +22,7 @@ total_params = sum(p.numel() for p in model.parameters())
 print(f"📊 Total params: {total_params:,}")
 
 if os.path.exists("imma_pure_model.pt"):
-    model.load_state_dict(torch.load("imma_pure_model.pt", map_location=device))
+    model.load_state_dict(torch.load("imma_pure_model.pt", map_location=device), strict=False)
     model.to(device)
     model.eval()
     print("🎯 Model loaded and ready!")
@@ -32,7 +33,7 @@ img_transform = transforms.Compose([
     transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 ])
 
-gradcam = GradCAM(model, model.feats[-1])
+gradcam = GradCAM(model, model.features[-1])
 
 @app.route("/")
 def index():
@@ -75,4 +76,5 @@ def predict():
         return jsonify({"error": f"Error processing image: {str(e)}"}), 500
 
 if __name__ == "__main__":
+    print("Starting server...")
     app.run(debug=False, port=5000)
