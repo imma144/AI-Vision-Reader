@@ -1,354 +1,960 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ImmaVisionModel</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepScan-Light</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 
-        body {
-            background: linear-gradient(135deg, #0a1525 0%, #15213a 100%);
-            color: white;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            overflow-x: hidden;
-        }
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-        .logo {
-            width: 50px;
-            height: 50px;
-            background: #1e3a8a;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 15px;
-            font-size: 20px;
-            border: 2px solid #3b82f6;
-        }
+    :root {
+      --bg:        #07080e;
+      --bg2:       #0d0e1a;
+      --glass:     rgba(255,255,255,0.045);
+      --glass-b:   rgba(255,255,255,0.10);
+      --glass-h:   rgba(255,255,255,0.08);
+      --accent:    #6c5ce7;
+      --accent2:   #a29bfe;
+      --accent3:   #fd79a8;
+      --glow:      rgba(108,92,231,0.35);
+      --text:      rgba(255,255,255,0.90);
+      --muted:     rgba(255,255,255,0.42);
+      --green:     #00cec9;
+      --green2:    rgba(0,206,201,0.15);
+      --green-b:   rgba(0,206,201,0.30);
+    }
 
-        h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
-            text-align: center;
-            color: #e0e7ff;
-            text-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
-        }
+    body {
+      background: var(--bg);
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body.en, body.fr { font-family: 'Segoe UI', Roboto, sans-serif; }
+    body.en, body.fr { direction: ltr; }
 
-        .subtitle {
-            color: #64748b;
-            text-align: center;
-            margin-bottom: 30px;
-            font-size: 15px;
-            line-height: 1.4;
-        }
+    /* ── Background ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 20% 10%, rgba(108,92,231,0.14) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(253,121,168,0.08) 0%, transparent 55%),
+        radial-gradient(ellipse 80% 50% at 50% 50%, rgba(0,206,201,0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
 
-        .container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-            max-width: 900px;
-            width: 100%;
-            background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(30, 64, 175, 0.1));
-            border-radius: 30px;
-            padding: 35px;
-            border: 1px solid rgba(59, 130, 246, 0.2);
-            box-shadow: 0 0 40px rgba(59, 130, 246, 0.1);
-            backdrop-filter: blur(10px);
-        }
+    /* ── Cursor glow ── */
+    #glow {
+      position: fixed; width: 550px; height: 550px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,92,231,0.12) 0%, transparent 65%);
+      pointer-events: none; transform: translate(-50%,-50%);
+      transition: left .1s ease, top .1s ease; z-index: 0;
+      top: 50%; left: 50%;
+    }
 
-        .section-title {
-            font-size: 17px;
-            margin-bottom: 18px;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
+    /* ── Layout ── */
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 740px; margin: 0 auto;
+      padding: 30px 22px 60px;
+    }
 
-        .upload-box {
-            border: 2px dashed rgba(71, 85, 105, 0.6);
-            border-radius: 20px;
-            padding: 55px 20px;
-            text-align: center;
-            background: rgba(15, 23, 42, 0.5);
-            cursor: pointer;
-            transition: all 0.3s;
-            margin-bottom: 20px;
-        }
+    /* ── Language switcher ── */
+    .lang-switch {
+      display: flex; gap: 6px; margin-bottom: 16px;
+      justify-content: center;
+    }
+    .lang-btn {
+      border: 1px solid var(--glass-b); background: var(--glass);
+      color: var(--muted); padding: 6px 14px; border-radius: 100px;
+      font-family: inherit; cursor: pointer; font-size: 12px; transition: all .25s;
+    }
+    .lang-btn:hover { color: var(--text); background: var(--glass-h); }
+    .lang-btn.active {
+      background: linear-gradient(135deg, var(--accent), #8e7cf8); color: #fff;
+      border-color: transparent; box-shadow: 0 0 18px var(--glow);
+    }
 
-        .upload-box:hover {
-            border-color: #3b82f6;
-            background: rgba(59, 130, 246, 0.08);
-        }
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 32px; }
 
-        .upload-icon {
-            font-size: 38px;
-            margin-bottom: 12px;
-            opacity: 0.8;
-        }
+    .badge {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 100px; padding: 7px 18px; margin-bottom: 20px;
+    }
+    .badge-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 10px var(--accent2);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.3); opacity: 0.55; }
+    }
+    .badge-txt { font-size: 11px; font-weight: 500; letter-spacing: .12em; color: var(--accent2); font-family: 'JetBrains Mono', monospace; }
 
-        .upload-text {
-            color: #cbd5e1;
-            font-size: 16px;
-            font-weight: 500;
-        }
+    h1 {
+      font-size: 28px; font-weight: 700; line-height: 1.2;
+      background: linear-gradient(130deg, #fff 10%, var(--accent2) 60%, var(--accent3) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 8px;
+    }
+    .sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
 
-        .file-types {
-            font-size: 13px;
-            color: #64748b;
-            margin-top: 6px;
-        }
+    /* ── Nav ── */
+    .nav {
+      display: flex; gap: 5px;
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 16px; padding: 6px; margin-bottom: 26px;
+    }
+    .nav-btn {
+      flex: 1; padding: 9px 4px; border: none; border-radius: 11px;
+      background: transparent; color: var(--muted);
+      font-size: 11px; font-family: inherit; cursor: pointer;
+      transition: all .25s; display: flex; flex-direction: column;
+      align-items: center; gap: 5px;
+    }
+    .nav-btn i { font-size: 20px; }
+    .nav-btn:hover { color: var(--text); background: var(--glass-h); }
+    .nav-btn.active {
+      background: linear-gradient(135deg, var(--accent), #8e7cf8);
+      color: #fff;
+      box-shadow: 0 0 22px var(--glow);
+    }
 
-        #imageInput {
-            display: none;
-        }
+    /* ── Pages ── */
+    .page { display: none; animation: fadeUp .3s ease both; }
+    .page.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 
-        #preview {
-            max-width: 100%;
-            max-height: 180px;
-            margin-top: 15px;
-            border-radius: 15px;
-            display: none;
-        }
+    /* ── Glass card ── */
+    .card {
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 20px; padding: 22px; margin-bottom: 14px;
+      transition: border-color .3s, transform .3s, box-shadow .3s;
+    }
+    .card:hover { border-color: rgba(108,92,231,0.30); transform: translateY(-2px); }
+    .card-label { font-size: 12px; color: var(--muted); margin-bottom: 16px; letter-spacing: .03em; }
 
-        .confidence-section {
-            margin-top: 25px;
-            padding: 15px;
-            background: rgba(15, 23, 42, 0.35);
-            border-radius: 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+    /* ── Metrics grid ── */
+    .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+    .metric {
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 14px; padding: 16px; text-align: center;
+      transition: all .3s; cursor: default;
+    }
+    .metric:hover { border-color: rgba(108,92,231,0.40); box-shadow: 0 0 24px rgba(108,92,231,0.12); }
+    .metric-v { font-size: 22px; font-weight: 700; color: var(--accent2); display: block; font-family: 'JetBrains Mono', monospace; }
+    .metric-l { font-size: 11px; color: var(--muted); margin-top: 4px; }
 
-        .confidence-label {
-            font-size: 14px;
-            color: #cbd5e1;
-            font-weight: 500;
-        }
+    /* ── Feature grid ── */
+    .features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .feat {
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 16px; padding: 20px; cursor: pointer;
+      transition: all .3s;
+    }
+    .feat:hover { border-color: rgba(108,92,231,0.40); transform: translateY(-3px); box-shadow: 0 10px 36px rgba(0,0,0,0.35); }
+    .feat-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: rgba(108,92,231,0.14); display: flex;
+      align-items: center; justify-content: center;
+      margin-bottom: 14px; font-size: 22px; color: var(--accent2);
+    }
+    .feat-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .feat-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
 
-        .confidence-slider {
-            width: 150px;
-            -webkit-appearance: none;
-            height: 6px;
-            border-radius: 3px;
-            background: linear-gradient(to right, #3b82f6 75%, #475569 75%);
-            outline: none;
-            margin-right: 15px;
-        }
+    /* ── Upload ── */
+    .upload {
+      border: 1.5px dashed var(--glass-b); border-radius: 14px;
+      padding: 36px; text-align: center; cursor: pointer; transition: all .3s;
+    }
+    .upload:hover { border-color: var(--accent); background: rgba(108,92,231,0.06); }
+    .upload:hover .upload-icon { color: var(--accent2); transform: translateY(-3px); }
+    .upload-icon { font-size: 38px; color: var(--muted); margin-bottom: 10px; display: block; transition: all .3s; }
+    .upload p { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .upload span { font-size: 11px; color: var(--accent2); font-family: 'JetBrains Mono', monospace; }
 
-        .confidence-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #60a5fa;
-            cursor: pointer;
-            border: 3px solid white;
-            box-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
-        }
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: 12px; border: none;
+      cursor: pointer; font-size: 13px; font-weight: 500;
+      font-family: inherit; transition: all .25s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8e7cf8);
+      color: #fff; box-shadow: 0 0 22px var(--glow);
+    }
+    .btn-primary:hover { box-shadow: 0 0 40px rgba(108,92,231,0.55); transform: translateY(-1px); }
+    .btn-ghost {
+      background: var(--glass); border: 1px solid var(--glass-b); color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--glass-h); border-color: rgba(108,92,231,0.35); }
 
-        .result-item {
-            margin-bottom: 18px;
-        }
+    /* ── Tags ── */
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 500;
+    }
+    .tag-green { background: var(--green2); border: 1px solid var(--green-b); color: var(--green); }
+    .tag-purple { background: rgba(108,92,231,0.12); border: 1px solid rgba(108,92,231,0.28); color: var(--accent2); }
+    .tag-pink { background: rgba(253,121,168,0.12); border: 1px solid rgba(253,121,168,0.28); color: var(--accent3); }
 
-        .result-label {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 6px;
-            font-size: 14px;
-            color: #e2e8f0;
-        }
+    /* ── Two col ── */
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-        .progress-bar {
-            width: 100%;
-            height: 8px;
-            background: #334155;
-            border-radius: 4px;
-            overflow: hidden;
-        }
+    /* ── Info rows ── */
+    .info-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-v { color: var(--accent2); font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
 
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #3b82f6, #60a5fa);
-            border-radius: 4px;
-            transition: width 0.5s ease;
-            box-shadow: 0 0 10px rgba(96, 165, 250, 0.4);
-        }
+    /* ── Class list ── */
+    .cl-list { display: flex; flex-direction: column; gap: 8px; }
+    .cl-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 12px; padding: 11px 15px; font-size: 13px;
+      transition: all .2s;
+    }
+    .cl-item:hover { border-color: rgba(108,92,231,0.30); }
+    .cl-num {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: rgba(108,92,231,0.15); display: flex;
+      align-items: center; justify-content: center;
+      font-size: 11px; color: var(--accent2); font-family: 'JetBrains Mono', monospace;
+    }
 
-        .run-btn {
-            width: 100%;
-            margin-top: 25px;
-            padding: 14px;
-            background: linear-gradient(90deg, #2563eb, #3b82f6);
-            border: none;
-            border-radius: 15px;
-            color: white;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: transform 0.2s;
-            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
-        }
+    /* ── Confidence bar ── */
+    .bar-wrap { background: rgba(255,255,255,0.06); border-radius: 50px; height: 6px; margin: 6px 0 14px; overflow: hidden; }
+    .bar-fill {
+      height: 100%; border-radius: 50px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
 
-        .run-btn:hover {
-            transform: scale(1.02);
-            box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
-        }
+    /* ── Result card ── */
+    .res-card {
+      background: rgba(108,92,231,0.08); border: 1px solid rgba(108,92,231,0.22);
+      border-radius: 14px; padding: 18px;
+    }
 
-        .footer {
-            margin-top: 35px;
-            font-size: 12px;
-            color: #64748b;
-            text-align: center;
-            letter-spacing: 0.5px;
-        }
+    /* ── Heatmap ── */
+    .heatmap { display: grid; grid-template-columns: repeat(8,1fr); gap: 4px; margin-top: 12px; }
+    .hcell { border-radius: 5px; height: 24px; transition: all .4s; }
 
-        @media (max-width: 768px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    /* ── Select ── */
+    select {
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 10px; padding: 9px 14px; color: var(--text);
+      font-size: 13px; width: 100%; font-family: inherit; outline: none;
+      transition: border-color .25s;
+    }
+    select:focus { border-color: var(--accent); }
+    select option { background: #14162a; }
+
+    /* ── Shimmer ── */
+    .shimmer { animation: shim 2.5s ease-in-out infinite; }
+    @keyframes shim { 0%,100%{opacity:.45}50%{opacity:1} }
+
+    /* ── Detection list video ── */
+    .det-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--glass); border: 1px solid var(--glass-b);
+      border-radius: 12px; padding: 12px 15px; font-size: 13px;
+      transition: all .2s; margin-bottom: 8px;
+    }
+    .det-row:last-child { margin-bottom: 0; }
+    .det-row:hover { border-color: rgba(108,92,231,0.30); }
+
+    /* ── Preview image ── */
+    #img-preview { margin-top: 12px; display: none; }
+    #preview-img { width: 100%; border-radius: 12px; max-height: 180px; object-fit: cover; border: 1px solid var(--glass-b); }
+
+    /* ── Spin ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 1s linear infinite; display: inline-block; }
+
+    /* ── Empty state ── */
+    .empty-state { text-align: center; color: var(--muted); padding: 30px 0; }
+    .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; }
+    .empty-state p { font-size: 13px; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; } 
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.3); border-radius: 3px; }
+  </style>
 </head>
 <body>
-    <div class="logo">👁️</div>
-    <h1>ImmaVisionModel</h1>
-    <p class="subtitle">اسدي صورة التحليل للحصول على التنبؤ الفوري والتحليل البركاني للنموذج مباشرة</p>
 
-    <div class="container">
-        <div class="upload-section">
-            <h3 class="section-title">1. تحميل الصورة المستهدفة</h3>
-            <div class="upload-box" onclick="document.getElementById('imageInput').click()">
-                <div class="upload-icon">☁️</div>
-                <p class="upload-text">إسقاط الصورة هنا</p>
-                <p class="file-types">أو اعطحي من الحوار (JPG, PNG)</p>
-            </div>
-            <input type="file" id="imageInput" accept="image/*">
-            <img id="preview" alt="Preview">
+<div id="glow"></div>
 
-            <div class="confidence-section">
-                <div class="confidence-label">عتبة الثقة (Confidence)</div>
-                <div style="display: flex; align-items: center;">
-                    <span id="confidenceValue" style="font-weight: bold; color: #cbd5e1; margin-left: 10px;">75%</span>
-                    <input type="range" id="confidenceSlider" class="confidence-slider" min="0" max="100" value="75">
-                </div>
-            </div>
-        </div>
+<div class="wrap">
 
-        <div class="results-section">
-            <h3 class="section-title">2. نتائج التحليل الفوري</h3>
-            <div class="result-item">
-                <div class="result-label">
-                    <span>شخص (Person)</span>
-                    <span id="personConfidence" style="font-weight: bold; color: #60a5fa;">94.2%</span>
-                </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="personBar" style="width: 94.2%"></div>
-                </div>
-            </div>
-            <div class="result-item">
-                <div class="result-label">
-                    <span>مركبة (Vehicle)</span>
-                    <span id="vehicleConfidence" style="font-weight: 500;">4.1%</span>
-                </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="vehicleBar" style="width: 4.1%; background: linear-gradient(90deg, #1e3a8a, #3b82f6);"></div>
-                </div>
-            </div>
-            <div class="result-item">
-                <div class="result-label">
-                    <span>حيوان (Animal)</span>
-                    <span id="animalConfidence" style="font-weight: 500;">1.2%</span>
-                </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="animalBar" style="width: 1.2%; background: linear-gradient(90deg, #1e3a8a, #3b82f6);"></div>
-                </div>
-            </div>
-            <button class="run-btn" id="runBtn">⚡ تشغيل الاستدلال الفوري</button>
-        </div>
+  <!-- Language switcher -->
+  <div class="lang-switch">
+    <button class="lang-btn active" onclick="setLang('ar')" id="lang-ar">العربية</button>
+    <button class="lang-btn" onclick="setLang('en')" id="lang-en">English</button>
+    <button class="lang-btn" onclick="setLang('fr')" id="lang-fr">Français</button>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="badge">
+      <div class="badge-dot"></div>
+      <span class="badge-txt">DEEPSCAN-LIGHT · LIVE</span>
+    </div>
+    <h1 id="title-ar">AI Vision Reader</h1>
+    <h1 id="title-en" style="display:none;">DeepScan-Light</h1>
+    <h1 id="title-fr" style="display:none;">Analyseur Visuel IA</h1>
+    <p class="sub" id="sub-ar">قارئ صور وفيديوهات ذكي • التعرف على أشخاص وسيارات وأكثر</p>
+    <p class="sub" id="sub-en" style="display:none;">Smart image & video analysis • Detect people, cars, and more</p>
+    <p class="sub" id="sub-fr" style="display:none;">Analyse intelligente d'images & vidéos • Détecter personnes, voitures et plus</p>
+  </div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('home')" id="nav-home">
+      <i class="ti ti-home-2"></i>
+      <span id="nav-home-ar">الرئيسية</span>
+      <span id="nav-home-en" style="display:none;">Home</span>
+      <span id="nav-home-fr" style="display:none;">Accueil</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('image')" id="nav-image">
+      <i class="ti ti-photo"></i>
+      <span id="nav-image-ar">صورة</span>
+      <span id="nav-image-en" style="display:none;">Image</span>
+      <span id="nav-image-fr" style="display:none;">Image</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('video')" id="nav-video">
+      <i class="ti ti-video"></i>
+      <span id="nav-video-ar">فيديو</span>
+      <span id="nav-video-en" style="display:none;">Video</span>
+      <span id="nav-video-fr" style="display:none;">Vidéo</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('info')" id="nav-info">
+      <i class="ti ti-chart-bar"></i>
+      <span id="nav-info-ar">النموذج</span>
+      <span id="nav-info-en" style="display:none;">Model</span>
+      <span id="nav-info-fr" style="display:none;">Modèle</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('cam')" id="nav-cam">
+      <i class="ti ti-eye"></i>
+      <span id="nav-cam-ar">التفسير</span>
+      <span id="nav-cam-en" style="display:none;">Explain</span>
+      <span id="nav-cam-fr" style="display:none;">Explication</span>
+    </button>
+  </nav>
+
+  <!-- ══════════ HOME ══════════ -->
+  <div id="page-home" class="page active">
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-v">394K</span>
+        <div class="metric-l" id="metric-1-ar">المعلمات</div>
+        <div class="metric-l" id="metric-1-en" style="display:none;">Params</div>
+        <div class="metric-l" id="metric-1-fr" style="display:none;">Paramètres</div>
+      </div>
+      <div class="metric">
+        <span class="metric-v shimmer">1.6</span>
+        <div class="metric-l" id="metric-2-ar">الحجم MB</div>
+        <div class="metric-l" id="metric-2-en" style="display:none;">Size MB</div>
+        <div class="metric-l" id="metric-2-fr" style="display:none;">Taille Mo</div>
+      </div>
+      <div class="metric">
+        <span class="metric-v">12ms</span>
+        <div class="metric-l" id="metric-3-ar">زمن الاستدلال</div>
+        <div class="metric-l" id="metric-3-en" style="display:none;">Inference</div>
+        <div class="metric-l" id="metric-3-fr" style="display:none;">Inférence</div>
+      </div>
+      <div class="metric">
+        <span class="metric-v">7</span>
+        <div class="metric-l" id="metric-4-ar">الفئات</div>
+        <div class="metric-l" id="metric-4-en" style="display:none;">Classes</div>
+        <div class="metric-l" id="metric-4-fr" style="display:none;">Classes</div>
+      </div>
     </div>
 
-    <div class="footer">
-        ImmaVisionModel Architecture • Parameters: 394,887 • Designed for Speed
+    <div class="features" style="margin-bottom:14px;">
+      <div class="feat" onclick="showPage('image')">
+        <div class="feat-icon"><i class="ti ti-photo-scan"></i></div>
+        <div class="feat-title" id="feat-1-ar">تحليل الصور</div>
+        <div class="feat-title" id="feat-1-en" style="display:none;">Image Analysis</div>
+        <div class="feat-title" id="feat-1-fr" style="display:none;">Analyse d'images</div>
+        <div class="feat-desc" id="feat-1d-ar">رفع صورة والتعرف الفوري على محتواها بدقة عالية</div>
+        <div class="feat-desc" id="feat-1d-en" style="display:none;">Upload images and get instant, accurate recognition</div>
+        <div class="feat-desc" id="feat-1d-fr" style="display:none;">Téléchargez des images pour une reconnaissance précise</div>
+      </div>
+      <div class="feat" onclick="showPage('video')">
+        <div class="feat-icon"><i class="ti ti-player-play"></i></div>
+        <div class="feat-title" id="feat-2-ar">تحليل الفيديو</div>
+        <div class="feat-title" id="feat-2-en" style="display:none;">Video Analysis</div>
+        <div class="feat-title" id="feat-2-fr" style="display:none;">Analyse vidéo</div>
+        <div class="feat-desc" id="feat-2d-ar">معالجة إطارات الفيديو وتتبع الاكتشافات لحظة بلحظة</div>
+        <div class="feat-desc" id="feat-2d-en" style="display:none;">Process video frames and track detections</div>
+        <div class="feat-desc" id="feat-2d-fr" style="display:none;">Traitez les images vidéo et suivez les détections</div>
+      </div>
+      <div class="feat" onclick="showPage('cam')">
+        <div class="feat-icon"><i class="ti ti-brain"></i></div>
+        <div class="feat-title">Grad-CAM</div>
+        <div class="feat-desc" id="feat-3d-ar">خريطة حرارية توضح ما ركز عليه النموذج في قراره</div>
+        <div class="feat-desc" id="feat-3d-en" style="display:none;">Heatmaps showing what the model focused on</div>
+        <div class="feat-desc" id="feat-3d-fr" style="display:none;">Cartes thermiques montrant ce sur quoi le modèle s'est concentré</div>
+      </div>
+      <div class="feat" onclick="showPage('info')">
+        <div class="feat-icon"><i class="ti ti-cpu"></i></div>
+        <div class="feat-title" id="feat-4-ar">معلومات النموذج</div>
+        <div class="feat-title" id="feat-4-en" style="display:none;">Model Info</div>
+        <div class="feat-title" id="feat-4-fr" style="display:none;">Infos modèle</div>
+        <div class="feat-desc" id="feat-4d-ar">تفاصيل المعمارية والفئات وأداء النموذج</div>
+        <div class="feat-desc" id="feat-4d-en" style="display:none;">Architecture details, classes and model performance</div>
+        <div class="feat-desc" id="feat-4d-fr" style="display:none;">Détails de l'architecture, classes et performance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ IMAGE ══════════ -->
+  <div id="page-image" class="page">
+    <div class="row">
+      <div>
+        <div class="card">
+          <div class="upload" id="drop-zone" onclick="triggerUpload()">
+            <i class="ti ti-cloud-upload upload-icon"></i>
+            <p id="upload-ar">اسحب صورة هنا أو انقر للرفع</p>
+            <p id="upload-en" style="display:none;">Drop image here or click to upload</p>
+            <p id="upload-fr" style="display:none;">Glissez-déposez une image ou cliquez ici</p>
+            <span>JPG / PNG / JPEG / WEBP</span>
+          </div>
+          <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="handleFile(this)">
+
+          <div style="margin-top:14px;">
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;" id="target-label-ar">البحث عن فئة</label>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="target-label-en">Search class</label>
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="target-label-fr">Rechercher une classe</label>
+            <select id="target-class">
+              <option value="all" id="opt-all-ar">كل الفئات</option>
+              <option value="all" id="opt-all-en" style="display:none;">All classes</option>
+              <option value="all" id="opt-all-fr" style="display:none;">Toutes les classes</option>
+              <option>person</option>
+              <option>car</option>
+              <option>bag</option>
+              <option>bicycle</option>
+              <option>motorcycle</option>
+              <option>license_plate</option>
+              <option>empty</option>
+            </select>
+          </div>
+
+          <div id="img-preview">
+            <img id="preview-img" alt="preview">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" id="result-panel" style="min-height:200px; display:flex; align-items:center; justify-content:center;">
+          <div class="empty-state">
+            <i class="ti ti-photo"></i>
+            <p id="empty-ar">ارفع صورة لبدء التحليل</p>
+            <p id="empty-en" style="display:none;">Upload an image to start analysis</p>
+            <p id="empty-fr" style="display:none;">Téléchargez une image pour commencer</p>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="runInference()">
+          <i class="ti ti-bolt"></i>
+          <span id="run-ar">تشغيل الاستدلال</span>
+          <span id="run-en" style="display:none;">Run Inference</span>
+          <span id="run-fr" style="display:none;">Exécuter l'inférence</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ VIDEO ══════════ -->
+  <div id="page-video" class="page">
+    <div class="card">
+      <div class="upload" id="video-upload">
+        <i class="ti ti-video-plus upload-icon"></i>
+        <p id="v-upload-ar">رفع فيديو للتحليل</p>
+        <p id="v-upload-en" style="display:none;">Upload video for analysis</p>
+        <p id="v-upload-fr" style="display:none;">Téléchargez une vidéo pour l'analyse</p>
+        <span>MP4 / AVI / MOV / MKV</span>
+      </div>
+      <div style="margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;" id="v-search-ar">ابحث عن</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="v-search-en">Search for</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="v-search-fr">Rechercher</label>
+          <select id="video-search">
+            <option value="all" id="v-opt-all-ar">كل الفئات</option>
+            <option value="all" id="v-opt-all-en" style="display:none;">All classes</option>
+            <option value="all" id="v-opt-all-fr" style="display:none;">Toutes les classes</option>
+            <option>person</option>
+            <option>car</option>
+            <option>bag</option>
+            <option>bicycle</option>
+            <option>motorcycle</option>
+            <option>license_plate</option>
+            <option>empty</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;" id="v-sample-ar">معالجة كل X إطار</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="v-sample-en">Process every X frames</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="v-sample-fr">Traiter chaque X images</label>
+          <select id="sample-rate">
+            <option>5</option>
+            <option>10</option>
+            <option>15</option>
+            <option selected>30</option>
+          </select>
+        </div>
+      </div>
     </div>
 
-    <script>
-        const imageInput = document.getElementById('imageInput');
-        const preview = document.getElementById('preview');
-        const confidenceSlider = document.getElementById('confidenceSlider');
-        const confidenceValue = document.getElementById('confidenceValue');
-        const runBtn = document.getElementById('runBtn');
+    <div class="card">
+      <div class="card-label" id="dets-ar">📊 الاكتشافات الأخيرة</div>
+      <div class="card-label" id="dets-en" style="display:none;">📊 Recent Detections</div>
+      <div class="card-label" id="dets-fr" style="display:none;">📊 Détections récentes</div>
+      <div id="dets-list">
+        <div class="det-row">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="cl-num">1</div><span>person</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;" id="frame-ar">إطار 120</span>
+            <span style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; display:none;" id="frame-en">Frame 120</span>
+            <span style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; display:none;" id="frame-fr">Cadre 120</span>
+            <span class="tag tag-green">92.4%</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:16px;" id="analyze-btn" onclick="simulateAnalysis()">
+        <i class="ti ti-player-play"></i>
+        <span id="v-run-ar">تحليل الفيديو</span>
+        <span id="v-run-en" style="display:none;">Analyze Video</span>
+        <span id="v-run-fr" style="display:none;">Analyser la vidéo</span>
+      </button>
+    </div>
+  </div>
 
-        confidenceSlider.addEventListener('input', (e) => {
-            confidenceValue.textContent = e.target.value + '%';
-            const slider = e.target;
-            const percent = (slider.value / 100) * 100;
-            slider.style.background = `linear-gradient(to right, #3b82f6 ${percent}%, #475569 ${percent}%)`;
+  <!-- ══════════ INFO ══════════ -->
+  <div id="page-info" class="page">
+    <div class="card">
+      <div class="card-label" id="arch-ar">معمارية النموذج</div>
+      <div class="card-label" id="arch-en" style="display:none;">Model Architecture</div>
+      <div class="card-label" id="arch-fr" style="display:none;">Architecture du modèle</div>
+      <div class="info-row">
+        <span id="name-ar">الاسم</span>
+        <span id="name-en" style="display:none;">Name</span>
+        <span id="name-fr" style="display:none;">Nom</span>
+        <span class="info-v">ImmaPureCCTVNet</span>
+      </div>
+      <div class="info-row">
+        <span id="type-ar">نوع الالتفافات</span>
+        <span id="type-en" style="display:none;">Conv Type</span>
+        <span id="type-fr" style="display:none;">Type de conv</span>
+        <span class="info-v">Standard Conv</span>
+      </div>
+      <div class="info-row">
+        <span id="act-ar">دالة التفعيل</span>
+        <span id="act-en" style="display:none;">Activation</span>
+        <span id="act-fr" style="display:none;">Activation</span>
+        <span class="info-v">ReLU</span>
+      </div>
+      <div class="info-row">
+        <span id="size-ar">حجم الإدخال</span>
+        <span id="size-en" style="display:none;">Input Size</span>
+        <span id="size-fr" style="display:none;">Taille entrée</span>
+        <span class="info-v">224 × 224</span>
+      </div>
+      <div class="info-row">
+        <span id="params-ar">مجموع المعلمات</span>
+        <span id="params-en" style="display:none;">Total Params</span>
+        <span id="params-fr" style="display:none;">Total params</span>
+        <span class="info-v">~394,830</span>
+      </div>
+      <div class="info-row">
+        <span id="disk-ar">الحجم على القرص</span>
+        <span id="disk-en" style="display:none;">Disk Size</span>
+        <span id="disk-fr" style="display:none;">Taille disque</span>
+        <span class="info-v">~1.6 MB</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label" id="classes-ar">الفئات المتاحة</div>
+      <div class="card-label" id="classes-en" style="display:none;">Available Classes</div>
+      <div class="card-label" id="classes-fr" style="display:none;">Classes disponibles</div>
+      <div class="cl-list">
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">1</div><span>person</span></div>
+          <span class="tag tag-green" id="trained-ar">مُدرَّب</span>
+          <span class="tag tag-green" id="trained-en" style="display:none;">Trained</span>
+          <span class="tag tag-green" id="trained-fr" style="display:none;">Entraîné</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">2</div><span>car</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">3</div><span>bag</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">4</div><span>bicycle</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">5</div><span>motorcycle</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">6</div><span>license_plate</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+        <div class="cl-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="cl-num">7</div><span>empty</span></div>
+          <span class="tag tag-green">مُدرَّب</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ CAM ══════════ -->
+  <div id="page-cam" class="page">
+    <div class="card">
+      <div class="card-label" id="cam-title-ar">تفسير القرارات بـ Grad-CAM</div>
+      <div class="card-label" id="cam-title-en" style="display:none;">Explain Decisions with Grad-CAM</div>
+      <div class="card-label" id="cam-title-fr" style="display:none;">Expliquer les décisions avec Grad-CAM</div>
+      <div class="upload" style="padding:26px;" id="cam-upload">
+        <i class="ti ti-photo-up upload-icon"></i>
+        <p id="cam-upload-ar">ارفع صورة لتوليد الخريطة الحرارية</p>
+        <p id="cam-upload-en" style="display:none;">Upload image to generate heatmap</p>
+        <p id="cam-upload-fr" style="display:none;">Téléchargez une image pour générer la carte thermique</p>
+      </div>
+      <div style="margin-top:14px;">
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;" id="cam-label-ar">اختر الفئة المستهدفة</label>
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="cam-label-en">Select target class</label>
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px; display:none;" id="cam-label-fr">Sélectionnez la classe cible</label>
+        <select id="cam-select">
+          <option>person</option>
+          <option>car</option>
+          <option>bag</option>
+          <option>bicycle</option>
+          <option>motorcycle</option>
+          <option>license_plate</option>
+          <option>empty</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label" id="heatmap-ar">الخريطة الحرارية</div>
+      <div class="card-label" id="heatmap-en" style="display:none;">Heatmap</div>
+      <div class="card-label" id="heatmap-fr" style="display:none;">Carte thermique</div>
+      <div class="heatmap" id="heatmap"></div>
+      <div style="margin-top:14px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px;">
+        <i class="ti ti-info-circle"></i>
+        <span id="info-text-ar">المناطق المضيئة تشير إلى ما ركّز عليه النموذج لاتخاذ قراره</span>
+        <span id="info-text-en" style="display:none;">Bright areas indicate what the model focused on</span>
+        <span id="info-text-fr" style="display:none;">Les zones lumineuses indiquent ce sur quoi le modèle s'est concentré</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="generateHeatmap()">
+      <i class="ti ti-sparkles"></i>
+      <span id="gen-ar">توليد خريطة التفسير</span>
+      <span id="gen-en" style="display:none;">Generate Explanation</span>
+      <span id="gen-fr" style="display:none;">Générer l'explication</span>
+    </button>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+const langs = {
+  ar: { page: 'ar', dir: 'rtl', font: 'IBM Plex Sans Arabic' },
+  en: { page: 'en', dir: 'ltr', font: 'Segoe UI' },
+  fr: { page: 'fr', dir: 'ltr', font: 'Segoe UI' }
+};
+let currentLang = 'ar';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.body.className = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = langs[lang].dir;
+  
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('lang-' + lang).classList.add('active');
+  
+  // Show/hide all language-specific elements
+  const elements = document.querySelectorAll('[id$="-ar"], [id$="-en"], [id$="-fr"]');
+  elements.forEach(el => {
+    if (el.id.endsWith('-' + lang)) {
+      el.style.display = (el.tagName === 'SPAN' && el.id.startsWith('nav-')) ? 'inline' : 'block';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+}
+
+/* ── Cursor glow ── */
+const g = document.getElementById('glow');
+document.addEventListener('mousemove', e => {
+  g.style.left = e.clientX + 'px';
+  g.style.top  = e.clientY + 'px';
+});
+
+/* ── Nav ── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nav-'  + id).classList.add('active');
+}
+
+/* ── Image upload ── */
+function triggerUpload() { document.getElementById('file-input').click(); }
+
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  uploadedImage = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('img-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ── Global state ── */
+let uploadedImage = null;
+
+/* ── Inference ── */
+async function runInference() {
+  if (!uploadedImage) {
+    alert(currentLang === 'ar' ? 'يرجى رفع صورة أولاً' : currentLang === 'en' ? 'Please upload an image first' : 'Veuillez télécharger une image d\'abord');
+    return;
+  }
+
+  const panel = document.getElementById('result-panel');
+  panel.style.display = 'flex';
+  panel.style.alignItems = 'center';
+  panel.style.justifyContent = 'center';
+  const analyzing = currentLang === 'ar' ? 'جاري التحليل...' : currentLang === 'en' ? 'Analyzing...' : 'Analyse en cours...';
+  panel.innerHTML = `
+    <div style="text-align:center;">
+      <i class="ti ti-loader spin" style="font-size:30px; color:var(--accent2); display:block; margin-bottom:10px;"></i>
+      <p style="font-size:13px; color:var(--muted);">${analyzing}</p>
+    </div>`;
+
+  try {
+    const formData = new FormData();
+    formData.append('image', uploadedImage);
+
+    const response = await fetch('/predict/image', {
+      method: 'POST',
+      body: formData
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      panel.innerHTML = `
+        <div style="text-align:center;">
+          <i class="ti ti-alert-triangle" style="font-size:30px; color:var(--accent3); display:block; margin-bottom:10px;"></i>
+          <p style="font-size:13px; color:var(--muted);">${currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: '}${data.error}</p>
+        </div>`;
+      return;
+    }
+
+    const classes = Object.keys(data.class_probs);
+    const conf = data.confidence.toFixed(1);
+    const predicted = data.predicted;
+    const confidence = currentLang === 'ar' ? 'الثقة' : currentLang === 'en' ? 'Confidence' : 'Confiance';
+
+    panel.style.display = 'block';
+    panel.innerHTML = `
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+          <span class="tag tag-green"><i class="ti ti-check"></i> ${predicted}</span>
+          <span style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;">~15 ms</span>
+        </div>
+        <div class="res-card" style="margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
+            <span style="font-size:13px; color:var(--muted);">${confidence}</span>
+            <span style="font-size:24px; font-weight:700; color:var(--accent2); font-family:'JetBrains Mono',monospace;">${conf}%</span>
+          </div>
+          <div class="bar-wrap"><div class="bar-fill" id="main-bar" style="width:0%"></div></div>
+        </div>
+        ${classes.map((c,i) => `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+              <span>${c}</span>
+              <span style="color:var(--muted); font-family:'JetBrains Mono',monospace;">${data.class_probs[c].toFixed(1)}%</span>
+            </div>
+            <div class="bar-wrap"><div class="bar-fill" style="width:0%; opacity:.55;" id="bar-${i}"></div></div>
+          </div>
+        `).join('')}
+      </div>`;
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.getElementById('main-bar').style.width = conf + '%';
+        classes.forEach((c,i) => {
+          const b = document.getElementById('bar-' + i);
+          if (b) b.style.width = data.class_probs[c].toFixed(1) + '%';
         });
+      }, 60);
+    });
+  } catch (error) {
+    panel.innerHTML = `
+      <div style="text-align:center;">
+        <i class="ti ti-alert-triangle" style="font-size:30px; color:var(--accent3); display:block; margin-bottom:10px;"></i>
+        <p style="font-size:13px; color:var(--muted);">${currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: '}${error.message}</p>
+      </div>`;
+  }
+}
 
-        imageInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    preview.src = event.target.result;
-                    preview.style.display = 'block';
-                };
-                reader.readAsDataURL(file);
-            }
-        });
+/* ── Video upload handler ── */
+let uploadedVideo = null;
+document.getElementById('video-upload').addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.mp4,.avi,.mov,.mkv';
+  input.onchange = (e) => {
+    uploadedVideo = e.target.files[0];
+  };
+  input.click();
+});
 
-        runBtn.addEventListener('click', async () => {
-            const file = imageInput.files[0];
-            if (!file) {
-                alert('الرجاء تحميل صورة أولاً!');
-                return;
-            }
+/* ── Video analysis ── */
+async function simulateAnalysis() {
+  if (!uploadedVideo) {
+    alert(currentLang === 'ar' ? 'يرجى رفع فيديو أولاً' : currentLang === 'en' ? 'Please upload a video first' : 'Veuillez télécharger une vidéo d\'abord');
+    return;
+  }
 
-            const formData = new FormData();
-            formData.append('image', file);
+  const btn = document.getElementById('analyze-btn');
+  const processing = currentLang === 'ar' ? 'جاري التحليل...' : currentLang === 'en' ? 'Processing...' : 'Traitement en cours...';
+  const done = currentLang === 'ar' ? 'اكتمل التحليل' : currentLang === 'en' ? 'Done' : 'Terminé';
+  btn.innerHTML = '<i class="ti ti-loader spin"></i> ' + processing;
+  btn.disabled = true;
 
-            try {
-                const response = await fetch('/predict', {
-                    method: 'POST',
-                    body: formData
-                });
+  try {
+    const formData = new FormData();
+    formData.append('video', uploadedVideo);
+    formData.append('sample_rate', document.getElementById('sample-rate').value);
+    formData.append('search_class', document.getElementById('video-search').value);
 
-                const data = await response.json();
+    const response = await fetch('/predict/video', {
+      method: 'POST',
+      body: formData
+    });
 
-                if (data.error) {
-                    alert(data.error);
-                } else {
-                    const classesMap = {
-                        'PERSON': { id: 'person', value: 90.0 },
-                        'CAR': { id: 'vehicle', value: 80.0 },
-                        'MOTORCYCLE': { id: 'vehicle', value: 75.0 },
-                        'BICYCLE': { id: 'vehicle', value: 70.0 },
-                        'BACKPACK': { id: 'animal', value: 60.0 },
-                        'BAG': { id: 'animal', value: 55.0 },
-                        'EMPTY': { id: 'person', value: 30.0 }
-                    };
+    const data = await response.json();
 
-                    const predicted = classesMap[data.class];
-                    if (predicted) {
-                        document.getElementById(`${predicted.id}Confidence`).textContent = data.confidence;
-                        document.getElementById(`${predicted.id}Bar`).style.width = data.confidence;
-                    }
-                }
-            } catch (error) {
-                alert('حدث خطأ: ' + error);
-            }
-        });
-    </script>
+    if (data.error) {
+      alert(currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: ' + data.error);
+      btn.innerHTML = '<i class="ti ti-player-play"></i> ' + (currentLang === 'ar' ? 'تحليل الفيديو' : currentLang === 'en' ? 'Analyze Video' : 'Analyser la vidéo');
+      btn.disabled = false;
+      return;
+    }
+
+    // Update detections list
+    const detList = document.getElementById('dets-list');
+    detList.innerHTML = '';
+    let count = 1;
+    const frameText = currentLang === 'ar' ? 'إطار' : currentLang === 'en' ? 'Frame' : 'Cadre';
+    for (const [cls, dets] of Object.entries(data.detections)) {
+      for (const det of dets.slice(0, 10)) { // Show top 10
+        const row = document.createElement('div');
+        row.className = 'det-row';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="cl-num">${count++}</div><span>${cls}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;">${frameText} ${det.frame}</span>
+            <span class="tag tag-green">${det.confidence.toFixed(1)}%</span>
+          </div>`;
+        detList.appendChild(row);
+      }
+    }
+
+    btn.innerHTML = '<i class="ti ti-check"></i> ' + done;
+    btn.style.background = 'rgba(0,206,201,0.18)';
+    btn.style.boxShadow  = '0 0 20px rgba(0,206,201,0.25)';
+    btn.style.color = 'var(--green)';
+    btn.disabled = false;
+  } catch (error) {
+    alert(currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: ' + error.message);
+    btn.innerHTML = '<i class="ti ti-player-play"></i> ' + (currentLang === 'ar' ? 'تحليل الفيديو' : currentLang === 'en' ? 'Analyze Video' : 'Analyser la vidéo');
+    btn.disabled = false;
+  }
+}
+
+/* ── Heatmap with Grad-CAM ── */
+let camUploadedImage = null;
+document.getElementById('cam-upload').addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.jpg,.jpeg,.png,.webp';
+  input.onchange = (e) => {
+    camUploadedImage = e.target.files[0];
+  };
+  input.click();
+});
+
+async function generateHeatmap() {
+  if (!camUploadedImage) {
+    alert(currentLang === 'ar' ? 'يرجى رفع صورة أولاً' : currentLang === 'en' ? 'Please upload an image first' : 'Veuillez télécharger une image d\'abord');
+    return;
+  }
+
+  const grid = document.getElementById('heatmap');
+  const analyzing = currentLang === 'ar' ? 'جاري التحليل...' : currentLang === 'en' ? 'Analyzing...' : 'Analyse en cours...';
+  grid.innerHTML = `<div style="text-align:center; padding:20px;"><i class="ti ti-loader spin" style="font-size:30px; color:var(--accent2);"></i><p style="color:var(--muted); margin-top:10px;">${analyzing}</p></div>`;
+
+  try {
+    const formData = new FormData();
+    formData.append('image', camUploadedImage);
+    formData.append('target_class', document.getElementById('cam-select').value);
+
+    const response = await fetch('/predict/gradcam', {
+      method: 'POST',
+      body: formData
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      grid.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px;">${currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: '}${data.error}</div>`;
+      return;
+    }
+
+    // Display overlay image instead of grid
+    grid.innerHTML = `<img src="data:image/jpeg;base64,${data.overlay}" style="width:100%; border-radius:12px; border:1px solid var(--glass-b);" alt="gradcam">`;
+  } catch (error) {
+    grid.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px;">${currentLang === 'ar' ? 'خطأ: ' : currentLang === 'en' ? 'Error: ' : 'Erreur: '}${error.message}</div>`;
+  }
+}
+</script>
 </body>
 </html>
