@@ -1,15 +1,12 @@
 
 import os
-import cv2
 import torch
-import torch.nn.functional as F
 from flask import Flask, render_template, request, jsonify
 from torchvision import transforms
 from PIL import Image
 from model import ImmaPureCCTVNet
-from gradcam import GradCAM, overlay_cam
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="static", template_folder="templates")
 UPLOAD_DIR = "static/uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_DIR
@@ -32,8 +29,6 @@ img_transform = transforms.Compose([
     transforms.ToTensor(),
     transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 ])
-
-gradcam = GradCAM(model, model.features[-1])
 
 @app.route("/")
 def index():
@@ -60,17 +55,11 @@ def predict():
             probs = torch.softmax(outputs, dim=1)[0]
             conf, pred_idx = torch.max(probs, 0)
         
-        cam = gradcam.generate(input_tensor, pred_idx.item())
-        overlay = overlay_cam(file_path, cam)
-        cam_path = os.path.join(app.config["UPLOAD_FOLDER"], "interpretability.jpg")
-        cv2.imwrite(cam_path, overlay)
-        
         pred_class = classes[pred_idx.item()].upper()
         conf_pct = f"{conf.item() * 100:.2f}%"
         return jsonify({
             "class": pred_class,
-            "confidence": conf_pct,
-            "interpretability_path": cam_path
+            "confidence": conf_pct
         })
     except Exception as e:
         return jsonify({"error": f"Error processing image: {str(e)}"}), 500
